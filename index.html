@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JS Quest — Aprenda JavaScript Jogando</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:wght@400;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a28;
+    --border: #2a2a45;
+    --accent: #00f5c4;
+    --accent2: #7b5ea7;
+    --accent3: #ff6b6b;
+    --accent4: #ffd93d;
+    --text: #e8e8ff;
+    --text-dim: #7070a0;
+    --glow: rgba(0, 245, 196, 0.3);
+    --glow2: rgba(123, 94, 167, 0.4);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* SCANLINES EFFECT */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* GRID BG */
+  body::after {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-image:
+      linear-gradient(rgba(0,245,196,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,196,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ===== SCREENS ===== */
+  .screen {
+    display: none;
+    position: relative;
+    z-index: 1;
+  }
+  .screen.active { display: block; }
+
+  /* ===== INTRO SCREEN ===== */
+  #intro {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    text-align: center;
+  }
+  #intro.active { display: flex; }
+
+  .logo {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(2rem, 6vw, 4.5rem);
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    filter: drop-shadow(0 0 30px var(--glow));
+    animation: pulse-glow 3s ease-in-out infinite;
+    line-height: 1.4;
+    margin-bottom: 1rem;
+  }
+
+  @keyframes pulse-glow {
+    0%, 100% { filter: drop-shadow(0 0 20px var(--glow)); }
+    50% { filter: drop-shadow(0 0 50px var(--glow)) drop-shadow(0 0 80px var(--glow2)); }
+  }
+
+  .logo-sub {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(0.7rem, 2vw, 1rem);
+    color: var(--accent4);
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    margin-bottom: 3rem;
+    opacity: 0.9;
+  }
+
+  .character-display {
+    font-size: 5rem;
+    margin-bottom: 2rem;
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-15px); }
+  }
+
+  .intro-desc {
+    max-width: 600px;
+    color: var(--text-dim);
+    line-height: 1.8;
+    margin-bottom: 2rem;
+    font-size: 0.85rem;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 2rem;
+    margin-bottom: 3rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .stat-badge {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.8rem 1.5rem;
+    text-align: center;
+  }
+  .stat-badge .num {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.5rem;
+    color: var(--accent);
+    font-weight: 900;
+  }
+  .stat-badge .label {
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .btn-primary {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 0.9rem;
+    background: linear-gradient(135deg, var(--accent), #00c99f);
+    color: #000;
+    border: none;
+    padding: 1.2rem 3rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 0 30px var(--glow), 0 4px 15px rgba(0,0,0,0.5);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: linear-gradient(transparent, rgba(255,255,255,0.15), transparent);
+    transform: rotate(45deg) translateY(100%);
+    transition: transform 0.4s;
+  }
+  .btn-primary:hover::after { transform: rotate(45deg) translateY(-100%); }
+  .btn-primary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 0 50px var(--glow), 0 8px 25px rgba(0,0,0,0.6);
+  }
+  .btn-primary:active { transform: translateY(0); }
+
+  /* ===== MAP SCREEN ===== */
+  #map-screen {
+    min-height: 100vh;
+    padding: 2rem;
+  }
+  #map-screen.active { display: block; }
+
+  .top-hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.5rem;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .hud-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+  }
+
+  .hud-stats {
+    display: flex;
+    gap: 1.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .hud-stat {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+  }
+
+  .hud-stat .icon { font-size: 1.2rem; }
+  .hud-stat .val {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 700;
+    color: var(--accent4);
+  }
+
+  .xp-bar-wrap {
+    width: 150px;
+    height: 10px;
+    background: var(--border);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .xp-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 5px;
+    transition: width 0.5s ease;
+  }
+
+  .world-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(0.8rem, 2.5vw, 1.2rem);
+    text-align: center;
+    margin-bottom: 2rem;
+    color: var(--accent4);
+    text-shadow: 0 0 20px rgba(255,217,61,0.5);
+  }
+
+  .worlds-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.5rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .world-card {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .world-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--card-accent, var(--accent)), transparent);
+  }
+  .world-card:hover {
+    transform: translateY(-6px);
+    border-color: var(--card-accent, var(--accent));
+    box-shadow: 0 20px 40px rgba(0,0,0,0.5), 0 0 30px rgba(0,245,196,0.1);
+  }
+  .world-card.locked {
+    opacity: 0.45;
+    cursor: not-allowed;
+    filter: grayscale(0.7);
+  }
+  .world-card.locked:hover { transform: none; box-shadow: none; }
+
+  .world-card.completed {
+    border-color: var(--accent);
+  }
+
+  .world-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .world-icon { font-size: 2.5rem; }
+  .world-info h3 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 0.2rem;
+  }
+  .world-info .level-badge {
+    font-size: 0.65rem;
+    background: rgba(0,245,196,0.15);
+    color: var(--accent);
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .world-desc {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    line-height: 1.7;
+    margin-bottom: 1rem;
+  }
+
+  .world-progress {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+  }
+  .progress-bar {
+    flex: 1;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 3px;
+    transition: width 0.6s ease;
+  }
+  .progress-text {
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+
+  .lock-icon {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    font-size: 1.2rem;
+    opacity: 0.5;
+  }
+
+  .topics-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.8rem;
+  }
+  .topic-tag {
+    font-size: 0.6rem;
+    background: rgba(255,255,255,0.06);
+    color: var(--text-dim);
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* ===== LESSON SCREEN ===== */
+  #lesson-screen {
+    min-height: 100vh;
+    padding: 2rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  #lesson-screen.active { display: block; }
+
+  .lesson-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .btn-back {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-back:hover { color: var(--text); border-color: var(--text); }
+
+  .lesson-info {
+    flex: 1;
+  }
+  .lesson-world {
+    font-size: 0.65rem;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.3rem;
+  }
+  .lesson-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(1rem, 3vw, 1.5rem);
+    font-weight: 700;
+  }
+
+  .lesson-steps {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+  }
+  .step-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: all 0.3s;
+  }
+  .step-dot.active { background: var(--accent); box-shadow: 0 0 10px var(--glow); }
+  .step-dot.done { background: var(--accent2); }
+
+  /* THEORY CARD */
+  .theory-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    position: relative;
+  }
+  .theory-card h2 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.1rem;
+    color: var(--accent);
+    margin-bottom: 1rem;
+  }
+  .theory-card p {
+    font-size: 0.82rem;
+    line-height: 1.9;
+    color: var(--text);
+    margin-bottom: 1rem;
+  }
+  .theory-card p:last-child { margin-bottom: 0; }
+
+  /* CODE BLOCK */
+  .code-block {
+    background: #0d0d1a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin: 1rem 0;
+    position: relative;
+    overflow-x: auto;
+  }
+  .code-block pre {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    line-height: 1.8;
+    color: #e8e8ff;
+  }
+  .code-label {
+    font-size: 0.6rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .code-label::before {
+    content: '';
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent4);
+    display: inline-block;
+  }
+
+  /* SYNTAX HIGHLIGHT */
+  .kw { color: #ff79c6; }
+  .str { color: #f1fa8c; }
+  .num { color: #bd93f9; }
+  .fn { color: #50fa7b; }
+  .cm { color: #6272a4; font-style: italic; }
+  .var { color: #8be9fd; }
+  .op { color: #ff79c6; }
+  .prop { color: #ffb86c; }
+
+  /* QUIZ */
+  .quiz-card {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+  }
+  .quiz-q {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1rem;
+    margin-bottom: 1.5rem;
+    line-height: 1.6;
+    color: var(--text);
+  }
+  .quiz-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.8rem;
+  }
+  @media (max-width: 500px) { .quiz-options { grid-template-columns: 1fr; } }
+
+  .quiz-opt {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--text);
+    text-align: left;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .quiz-opt:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: rgba(0,245,196,0.07);
+    transform: translateY(-2px);
+  }
+  .quiz-opt.correct {
+    border-color: #50fa7b;
+    background: rgba(80,250,123,0.12);
+    color: #50fa7b;
+  }
+  .quiz-opt.wrong {
+    border-color: var(--accent3);
+    background: rgba(255,107,107,0.12);
+    color: var(--accent3);
+  }
+  .quiz-opt:disabled { cursor: not-allowed; }
+
+  /* CODE CHALLENGE */
+  .challenge-card {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+  }
+  .challenge-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1rem;
+    color: var(--accent4);
+    margin-bottom: 0.5rem;
+  }
+  .challenge-desc {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    margin-bottom: 1.5rem;
+    line-height: 1.8;
+  }
+  .code-editor {
+    background: #0d0d1a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 1rem;
+  }
+  .editor-topbar {
+    background: #1a1a2e;
+    padding: 0.6rem 1rem;
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .editor-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+  }
+  .editor-dot.red { background: #ff5f56; }
+  .editor-dot.yellow { background: #ffbd2e; }
+  .editor-dot.green { background: #27c93f; }
+  textarea.code-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #e8e8ff;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.82rem;
+    line-height: 1.8;
+    padding: 1.2rem;
+    resize: vertical;
+    min-height: 140px;
+  }
+  .run-output {
+    background: #060610;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    min-height: 60px;
+    color: var(--accent);
+    margin-bottom: 1rem;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .run-output.error { color: var(--accent3); }
+  .run-output.success { color: #50fa7b; }
+
+  .btn-run {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    background: var(--accent2);
+    color: white;
+    border: none;
+    padding: 0.7rem 1.8rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-right: 0.5rem;
+  }
+  .btn-run:hover { opacity: 0.85; transform: translateY(-2px); }
+
+  .btn-next {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 0.7rem;
+    background: linear-gradient(135deg, var(--accent), #00c99f);
+    color: #000;
+    border: none;
+    padding: 0.8rem 2rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .btn-next:hover { transform: translateY(-3px); box-shadow: 0 0 25px var(--glow); }
+  .btn-next:disabled { opacity: 0.3; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* FEEDBACK */
+  .feedback-box {
+    border-radius: 10px;
+    padding: 1rem 1.5rem;
+    margin-bottom: 1rem;
+    font-size: 0.82rem;
+    line-height: 1.7;
+    animation: slide-in 0.3s ease;
+  }
+  @keyframes slide-in {
+    from { transform: translateY(-10px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .feedback-box.correct-fb {
+    background: rgba(80,250,123,0.1);
+    border: 1px solid rgba(80,250,123,0.4);
+    color: #50fa7b;
+  }
+  .feedback-box.wrong-fb {
+    background: rgba(255,107,107,0.1);
+    border: 1px solid rgba(255,107,107,0.4);
+    color: var(--accent3);
+  }
+  .feedback-box.info-fb {
+    background: rgba(0,245,196,0.07);
+    border: 1px solid rgba(0,245,196,0.3);
+    color: var(--accent);
+  }
+
+  /* COMPLETION SCREEN */
+  #complete-screen {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 2rem;
+  }
+  #complete-screen.active { display: flex; }
+
+  .complete-icon { font-size: 5rem; animation: bounce 1s ease infinite; margin-bottom: 1rem; }
+  @keyframes bounce {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+  }
+  .complete-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(1rem, 4vw, 2rem);
+    color: var(--accent4);
+    margin-bottom: 1rem;
+    text-shadow: 0 0 30px rgba(255,217,61,0.6);
+  }
+  .complete-subtitle {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    margin-bottom: 2rem;
+    max-width: 500px;
+    line-height: 1.8;
+  }
+  .xp-gained {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--accent);
+    text-shadow: 0 0 20px var(--glow);
+    margin-bottom: 2rem;
+  }
+  .stars-row { font-size: 2.5rem; margin-bottom: 2rem; letter-spacing: 0.5rem; }
+
+  /* PARTICLE */
+  .particle {
+    position: fixed;
+    pointer-events: none;
+    font-size: 1.2rem;
+    z-index: 100;
+    animation: particle-fly 1.5s ease-out forwards;
+  }
+  @keyframes particle-fly {
+    0% { transform: translate(0,0) scale(1); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    .worlds-grid { grid-template-columns: 1fr; }
+    .quiz-options { grid-template-columns: 1fr; }
+    .hud-stats { gap: 0.8rem; }
+  }
+
+  /* HINT BUTTON */
+  .btn-hint {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    background: transparent;
+    color: var(--accent4);
+    border: 1px solid rgba(255,217,61,0.4);
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-hint:hover { background: rgba(255,217,61,0.08); }
+
+  /* NOTIFICATION */
+  .notification {
+    position: fixed;
+    top: 1.5rem;
+    right: 1.5rem;
+    background: var(--card);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 1rem 1.5rem;
+    font-size: 0.8rem;
+    z-index: 1000;
+    animation: notif-in 0.3s ease, notif-out 0.3s ease 2.7s forwards;
+    box-shadow: 0 0 30px var(--glow);
+    max-width: 280px;
+  }
+  @keyframes notif-in {
+    from { transform: translateX(100px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  @keyframes notif-out {
+    from { opacity: 1; }
+    to { opacity: 0; pointer-events: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- INTRO SCREEN -->
+<div id="intro" class="screen active">
+  <div class="logo">JS<br>QUEST</div>
+  <div class="logo-sub">Aprenda JavaScript Jogando</div>
+  <div class="character-display">🧙‍♂️</div>
+  <p class="intro-desc">
+    Embarque numa aventura épica pelo mundo do JavaScript! Do zero ao avançado,
+    aprenda programando, resolvendo desafios e ganhando XP a cada lição.
+  </p>
+  <div class="stats-row">
+    <div class="stat-badge"><div class="num">8</div><div class="label">Mundos</div></div>
+    <div class="stat-badge"><div class="num">40+</div><div class="label">Lições</div></div>
+    <div class="stat-badge"><div class="num">∞</div><div class="label">Diversão</div></div>
+  </div>
+  <button class="btn-primary" onclick="startGame()">▶ INICIAR AVENTURA</button>
+</div>
+
+<!-- MAP SCREEN -->
+<div id="map-screen" class="screen">
+  <div class="top-hud">
+    <div class="hud-title">⚔ JS QUEST</div>
+    <div class="hud-stats">
+      <div class="hud-stat">
+        <span class="icon">⭐</span>
+        <span>XP: </span>
+        <span class="val" id="hud-xp">0</span>
+      </div>
+      <div class="hud-stat">
+        <span class="icon">🏆</span>
+        <span>Nível: </span>
+        <span class="val" id="hud-level">1</span>
+      </div>
+      <div class="hud-stat">
+        <span>XP</span>
+        <div class="xp-bar-wrap"><div class="xp-bar-fill" id="xp-bar" style="width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="world-title">🗺 ESCOLHA UM MUNDO</div>
+  <div class="worlds-grid" id="worlds-grid"></div>
+</div>
+
+<!-- LESSON SCREEN -->
+<div id="lesson-screen" class="screen">
+  <div class="lesson-header">
+    <button class="btn-back" onclick="showMap()">← MAPA</button>
+    <div class="lesson-info">
+      <div class="lesson-world" id="lesson-world-name"></div>
+      <div class="lesson-title" id="lesson-title"></div>
+    </div>
+  </div>
+  <div class="lesson-steps" id="lesson-steps"></div>
+  <div id="lesson-content"></div>
+  <div id="feedback-area"></div>
+  <div style="display:flex; gap:0.8rem; align-items:center; flex-wrap:wrap; margin-top:1rem;">
+    <button class="btn-hint" id="hint-btn" onclick="showHint()" style="display:none">💡 Dica</button>
+    <button class="btn-next" id="next-btn" onclick="nextStep()" disabled>PRÓXIMO ▶</button>
+  </div>
+</div>
+
+<!-- COMPLETE SCREEN -->
+<div id="complete-screen" class="screen">
+  <div class="complete-icon" id="complete-icon">🏆</div>
+  <div class="complete-title" id="complete-title">MUNDO CONCLUÍDO!</div>
+  <div class="complete-subtitle" id="complete-subtitle"></div>
+  <div class="stars-row" id="stars-row">⭐⭐⭐</div>
+  <div class="xp-gained" id="xp-gained">+150 XP</div>
+  <button class="btn-primary" onclick="showMap()">VER MAPA</button>
+</div>
+
+<script>
+// ============================================================
+// GAME DATA
+// ============================================================
+const worlds = [
+  {
+    id: 0,
+    icon: '🌱',
+    title: 'Mundo 1: Primeiros Passos',
+    level: 'Iniciante',
+    color: '#50fa7b',
+    desc: 'Variáveis, tipos de dados e seu primeiro programa em JavaScript.',
+    topics: ['var/let/const', 'string', 'number', 'boolean', 'console.log'],
+    xpReward: 100,
+    lessons: [
+      {
+        title: 'Olá, JavaScript!',
+        steps: [
+          {
+            type: 'theory',
+            title: 'O que é JavaScript?',
+            content: `JavaScript é a linguagem de programação da web! Ela roda diretamente no navegador e permite criar sites interativos, jogos, aplicativos e muito mais.\n\nNeste curso você vai aprender do zero ao avançado, jogando e resolvendo desafios.`,
+            code: `<span class="cm">// Seu primeiro programa!</span>\n<span class="fn">console</span>.<span class="prop">log</span>(<span class="str">"Olá, Mundo!"</span>);\n\n<span class="cm">// console.log mostra mensagens no console</span>\n<span class="fn">console</span>.<span class="prop">log</span>(<span class="num">42</span>);\n<span class="fn">console</span>.<span class="prop">log</span>(<span class="kw">true</span>);`
+          },
+          {
+            type: 'quiz',
+            question: 'Qual comando usamos para mostrar algo no console?',
+            options: ['print("Olá")', 'console.log("Olá")', 'echo("Olá")', 'show("Olá")'],
+            correct: 1,
+            explanation: 'console.log() é a função padrão do JavaScript para exibir mensagens no console do navegador!'
+          },
+          {
+            type: 'challenge',
+            title: '💻 Desafio: Seu primeiro console.log',
+            desc: 'Escreva um console.log que mostre seu nome entre aspas.',
+            starter: 'console.log("',
+            hint: 'Use console.log("SeuNome") — substitua SeuNome pelo seu nome!',
+            validate: (code, output) => output.trim().length > 0,
+            successMsg: '🎉 Incrível! Você executou seu primeiro código JavaScript!'
+          }
+        ]
+      },
+      {
+        title: 'Variáveis',
+        steps: [
+          {
+            type: 'theory',
+            title: 'Guardando Valores com Variáveis',
+            content: `Variáveis são como caixinhas que guardam valores. Em JavaScript moderno usamos <b>let</b> para variáveis que podem mudar e <b>const</b> para valores fixos.\n\n<b>var</b> é a forma antiga (evite usar!).`,
+            code: `<span class="kw">const</span> <span class="var">nome</span> = <span class="str">"Alice"</span>;\n<span class="kw">let</span> <span class="var">idade</span> = <span class="num">25</span>;\n<span class="kw">let</span> <span class="var">ativo</span> = <span class="kw">true</span>;\n\n<span class="fn">console</span>.<span class="prop">log</span>(<span class="var">nome</span>);   <span class="cm">// Alice</span>\n<span class="fn">console</span>.<span class="prop">log</span>(<span class="var">idade</span>);  <span class="cm">// 25</span>\n\n<span class="var">idade</span> = <span class="num">26</span>; <span class="cm">// let pode ser reatribuído</span>\n<span class="cm">// nome = "Bob"; ← ERRO! const não muda</span>`
+          },
+          {
+            type: 'quiz',
+            question: 'Qual palavra-chave usar para um valor que NÃO vai mudar?',
+            options: ['var', 'let', 'const', 'fixed'],
+            correct: 2,
+            explanation: 'const declara uma constante — seu valor não pode ser reatribuído após a declaração.'
+          },
+          {
+            type: 'challenge',
+            title: '💻 Desafio: Crie suas variáveis',
+            desc: 'Crie duas variáveis: uma const chamada "cidade" com o nome de uma cidade, e uma let chamada "populacao" com um número. Depois mostre ambas com console.log.',
+            starter: 'const cidade = "";\nlet populacao = ;\nconsole.log(cidade);\nconsole.log(populacao);',
+            hint: 'Exemplo: const cidade = "São Paulo"; let populacao = 12000000;',
+            validate: (code, output) => output.trim().split('\n').length >= 2,
+            successMsg: '🌟 Perfeito! Você sabe criar e exibir variáveis!'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 1,
+    icon: '🔢',
+    title: 'Mundo 2: Operações',
+    level: 'Iniciante',
+    color: '#8be9fd',
+    desc: 'Matemática, strings e operações básicas com JavaScript.',
+    topics: ['+', '-', '*', '/', '%', 'template literals'],
+    xpReward: 120,
+    lessons: [
+      {
+        title: 'Aritmética e Strings',
+        steps: [
+          {
+            type: 'theory',
+            title: 'Operações Matemáticas',
+            content: `JavaScript pode fazer cálculos matemáticos! Os operadores básicos são: + (soma), - (subtração), * (multiplicação), / (divisão) e % (resto da divisão).\n\nTambém podemos unir textos com + ou usar Template Literals (crases) para inserir variáveis no texto.`,
+            code: `<span class="cm">// Matemática</span>\n<span class="fn">console</span>.<span class="prop">log</span>(<span class="num">10</span> <span class="op">+</span> <span class="num">5</span>);   <span class="cm">// 15</span>\n<span class="fn">console</span>.<span class="prop">log</span>(<span class="num">10</span> <span class="op">*</span> <span class="num">3</span>);   <span class="cm">// 30</span>\n<span class="fn">console</span>.<span class="prop">log</span>(<span class="num">10</span> <span class="op">%</span> <span class="num">3</span>);   <span class="cm">// 1 (resto)</span>\n\n<span class="cm">// Template Literals</span>\n<span class="kw">const</span> <span class="var">nome</span> = <span class="str">"Ana"</span>;\n<span class="kw">const</span> <span class="var">idade</span> = <span class="num">20</span>;\n<span class="fn">console</span>.<span class="prop">log</span>(<span class="str">\`\${nome} tem \${idade} anos.\`</span>);`
+          },
+          {
+            type: 'quiz',
+            question: 'Qual o resultado de 17 % 5 em JavaScript?',
+            options: ['3.4', '2', '5', '12'],
+            correct: 1,
+            explanation: '17 % 5 = 2. O operador % retorna o RESTO da divisão. 17 ÷ 5 = 3 com resto 2.'
+          },
+          {
+            type: 'challenge',
+            title: '💻 Desafio: Calculadora simples',
+            desc: 'Crie variáveis a = 15 e b = 4. Mostre no console: a soma, a divisão e o resto (%) entre eles.',
+            starter: 'const a = 15;\nconst b = 4;\n// Mostre a soma, divisão e resto\n',
+            hint: 'Use console.log(a + b), console.log(a / b) e console.log(a % b)',
+            validate: (code, output) => output.includes('19') && output.includes('3'),
+            successMsg: '🧮 Ótimo! Você é um matemático JavaScript!'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 2,
+    icon: '🔀',
+    title: 'Mundo 3: Condicionais',
+    level: 'Básico',
+    color: '#ffb86c',
+    desc: 'Tome decisões no código com if, else e operadores de comparação.',
+    topics: ['if/else', 'else if', '===', '!==', '>', '<', '&&', '||'],
+    xpReward: 150,
+    lessons: [
+      {
+        title: 'If / Else',
+        steps: [
+          {
+            type: 'theory',
+            title: 'Tomando Decisões',
+            content: `Condicionais permitem que o código tome decisões! Com if/else, você executa blocos diferentes dependendo de uma condição.\n\nUse === para comparar valores (não confunda com = que é atribuição!)`,
+            code: `<span class="kw">const</span> <span class="var">hora</span> = <span class="num">14</span>;\n\n<span class="kw">if</span> (<span class="var">hora</span> <span class="op"><</span> <span class="num">12</span>) {\n  <span class="fn">console</span>.<span class="prop">log</span>(<span class="str">"Bom dia!"</span>);\n} <span class="kw">else if</span> (<span class="var">hora</span> <span class="op"><</span> <span class="num">18</span>) {\n  <span class="fn">console</span>.<span class="prop">log</span>(<span class="str">"Boa tarde!"</span>);\n} <span class="kw">else</span> {\n  <span class="fn">console</span>.<span class="prop">log</span>(<span class="str">"Boa noite!"</span>);\n}\n<span class="cm">// Resultado: "Boa tarde!"</span>`
+          },
+          {
+            type: 'quiz',
+            question: 'Qual operador verifica se dois valores são IGUAIS em JavaScript?',
+            options: ['=', '==', '===', '!=='],
+            correct: 2,
+            explanation: '=== é o operador de igualdade estrita! Compara valor E tipo. Evite == pois faz conversões automáticas confusas.'
+          },
+          {
+            type: 'challenge',
+            title: '💻 Desafio: Verificador de idade',
+            desc: 'Crie uma variável "idade" com valor 17. Se for >= 18, mostre "Maior de idade". Senão, mostre "Menor de idade".',
+            starter: 'const idade = 17;\n\nif (idade >= 18) {\n  \n} else {\n  \n}',
+            hint: 'Dentro do if coloque console.log("Maior de idade") e no else console.log("Menor de idade")',
+            validate: (code, output) => output.toLowerCase().includes('menor'),
+            successMsg: '🎯 Excelente! Agora seu código sabe tomar decisões!'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 3,
+    icon: '🔄',
+    title: 'Mundo 4: Loops',
+    level: 'Básico',
+    color: '#ff79c6',
+    desc: 'Repita ações com for, while e percorra coleções de dados.',
+    topics: ['for', 'while', 'for...of', 'break', 'continue'],
+    xpReward: 180,
+    lessons: [
+      {
+        title: 'Loops: For e While',
+        steps: [
+          {
+            type: 'theory',
+            title: 'Repetindo com Loops',
+            content: `Loops executam código repetidamente! O for é ótimo quando você sabe quantas vezes repetir. O while repete enquanto uma condição for verdadeira.\n\nO for clássico tem 3 partes: inicialização; condição; incremento.`,
+            code: `<span class="cm">// For loop - conta de 1 a 5</span>\n<span class="kw">for</span> (<span class="kw">let</span> <span class="var">i</span> = <span class="num">1</span>; <span class="var">i</span> <span class="op"><=</span> <span class="num">5</span>; <span class="var">i</span><span class="op">++</span>) {\n  <span class="fn">console</span>.<span class="prop">log</span>(<span class="var">i</span>);\n}\n<span class="cm">// 1 2 3 4 5</span>\n\n<span class="cm">// While loop</span>\n<span class="kw">let</span> <span class="var">n</span> = <span class="num">10</span>;\n<span class="kw">while</span> (<span class="var">n</span> <span class="op">></span> <span class="num">0</span>) {\n  <span class="fn">console</span>.<span class="prop">log</span>(<span class="var">n</span>);\n  <span class="var">n</span> <span class="op">-=</span> <span class="num">3</span>;\n}\n<span class="cm">// 10, 7, 4, 1</span>`
+          },
+          {
+            type: 'quiz',
+            question: 'Quantas vezes o código abaixo executa?\nfor (let i = 0; i < 4; i++) { ... }',
+            options: ['3 vezes', '4 vezes', '5 vezes', 'infinitamente'],
+            correct: 1,
+            explanation: 'i começa em 0 e vai até 3 (enquanto i < 4), então executa 4 vezes: i = 0, 1, 2, 3.'
+          },
+          {
+            type: 'challenge',
+            title: '💻 Desafio: Tabuada do 3',
+            desc: 'Use um loop for para mostrar a tabuada do 3 (de 1×3 até 10×3). Mostre cada resultado com console.log.',
+            starter: 'for (let i = 1; i <= 10; i++) {\n  console.log(i * 3);\n}',
+            hint: 'A cada iteração, calcule i * 3 e mostre com console.log',
+            validate: (code, output) => output.includes('3') && output.includes('30') && output.trim().split('\n').length >= 10,
+            successMsg: '🔄 Loop mestre! A tabuada saiu perfeita!'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 4,
+    icon: '🧩',
+    title: 'Mundo 5: Funções',
+    level: 'Intermediário',
+    color: '#bd93f9',
+    desc: 'Crie blocos de código reutilizáveis com funções e arrow functions.',
+    topics: ['function', 'return', '=>', 'parâmetros', 'escopo'],
+    xpReward: 200,
+    lessons: [
+      {
+        title: 'Funções',
+        steps: [
+          {
+            type: 'theory',
+            title: 'Funções: Código Reutilizável',
+            content: `Funções são blocos de código que você pode reutilizar! Defina uma vez, chame várias vezes. Podem receber parâmetros (entradas) e retornar valores com return.\n\nArrow functions (=>) são uma forma mais concisa de escrever funções.`,
+            code: `<span class="cm">// Função tradicional</span>\n<span class="kw">function</span> <span class="fn">somar</span>(<span class="var">a</span>, <span class="var">b</span>) {\n  <span class="kw">return</span> <span class="var">a</span> <span class="op">+</span> <span class="var">b</span>;\n}\n\n<span class="cm">// Arrow function (mesmo resultado)</span>\n<span class="kw">const</span> <span class="fn">multiplicar</span> = (<span class="var">a</span>, <span class="var">b</span>) <span class="op">=></span> <span class="var">a</span> <span class="op">*</span> <span class="var">b</span>;\n\n<span class="fn">console</span>.<span class="prop">log</span>(<span class="fn">somar</span>(<span class="num">3</span>, <span class="num">4</span>));       <span class="cm">// 7</span>\n<span class="fn">console</span>.<span class="prop">log</span>(<span class="fn">multiplicar</span>(<span class="num">3</span>, <span class="num">4</span>)); <span class="cm">// 12</span>`
+          },
+          {
+            type: 'quiz',
+            question: 'Qual é a forma CORRETA de uma arrow function?',
+            options: [
+              'function => (a, b) { return a + b }',
+              'const soma = (a, b) => a + b',
+              'arrow soma(a, b) => a + b',
+              'const soma = function(a, b) = a + b'
+            ],
+            correct: 1,
+            explanation: 'Arrow functions: const nomeFuncao = (params) => expressão. Para múltiplas linhas use chaves e return.'
+          },
+          {
+            type: 'challenge',
+            title: '💻 Desafio: Função de saudação',
+            desc: 'Crie uma função chamada "saudar" que recebe um nome e retorna "Olá, [nome]!". Depois chame-a e mostre o resultado.',
+            starter: 'function saudar(nome) {\n  return `Olá, ${nome}!`;\n}\n\nconsole.log(saudar("JavaScript"));',
+            hint: 'Use template literal: return `Olá, ${nome}!`; Depois chame: console.log(saudar("SeuNome"))',
+            validate: (code, output) => output.toLowerCase().includes('olá') || output.toLowerCase().includes('ola'),
+            successMsg: '🧩 Função criada com sucesso! Você está dominando!'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 5,
+    icon: '📦',
+    title: 'Mundo 6: Arrays e Objetos',
+    level: 'Intermediário',
+    color: '#f1fa8c',
+    desc: 'Trabalhe com coleções de dados usando Arrays e Objetos.',
+    topics: ['array', 'push', 'map', 'filter', 'objeto', 'propriedades'],
+    xpReward: 220,
+    lessons: [
+      {
+        title: 'Arrays e Objetos',
+        steps: [
+          {
+            type: 'theory',
+            title: 'Arrays: Listas de Dados',
+            content: `Arrays armazenam múltiplos valores em uma lista! Acesse elementos pelo índice (começa em 0). Métodos como map, filter e forEach são poderosos para manipular arrays.\n\nObjetos guardam dados em pares chave-valor, perfeitos para representar entidades do mundo real.`,
+            code: `<span class="cm">// Array</span>\n<span class="kw">const</span> <span class="var">frutas</span> = [<span class="str">"maçã"</span>, <span class="str">"banana"</span>, <span class="str">"uva"</span>];\n<span class="fn">console</span>.<span class="prop">log</span>(<span class="var">frutas</span>[<span class="num">0</span>]); <span class="cm">// "maçã"</span>\n<span class="var">frutas</span>.<span class="fn">push</span>(<span class="str">"manga"</span>);\n<span class="kw">const</span> <span class="var">maiusculas</span> = <span class="var">frutas</span>.<span class="fn">map</span>(<span class="var">f</span> <span class="op">=></span> <span class="var">f</span>.<span class="fn">toUpperCase</span>());\n\n<span class="cm">// Objeto</span>\n<span class="kw">const</span> <span class="var">pessoa</span> = {\n  <span class="prop">nome</span>: <span class="str">"Carlos"</span>,\n  <span class="prop">idade</span>: <span class="num">30</span>,\n  <span class="fn">falar</span>: () <span class="op">=></span> <span class="str">"Olá!"</span>\n};\n<span class="fn">console</span>.<span class="prop">log</span>(<span class="var">pessoa</span>.<span class="prop">nome</span>); <span class="cm">// "Carlos"</span>`
+          },
+          {
+            type: 'quiz',
+            question: 'Qual método adiciona um elemento ao FINAL de um array?',
+            options: ['array.add()', 'array.push()', 'array.append()', 'array.insert()'],
+            correct: 1,
+            explanation: 'push() adiciona elementos ao final do array. Para o início, use unshift().'
+          },
+          {
+            type: 'challenge',
+            title: '💻 Desafio: Array de números',
+            desc: 'Crie um array com os números [1,2,3,4,5]. Use map para criar um novo array com cada número multiplicado por 2. Mostre o novo array.',
+            starter: 'const numeros = [1, 2, 3, 4, 5];\nconst dobrados = numeros.map(n => n * 2);\nconsole.log(dobrados);',
+            hint: 'Use .map(n => n * 2) para dobrar cada elemento',
+            validate: (code, output) => output.includes('2') && output.includes('10'),
+            successMsg: '📦 Mestre dos Arrays! map() dominado!'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 6,
+    icon: '⚡',
+    title: 'Mundo 7: Avançado',
+    level: 'Avançado',
+    color: '#ff6b6b',
+    desc: 'Promises, async/await, destructuring e conceitos avançados.',
+    topics: ['Promise', 'async/await', 'destructuring', 'spread', 'closures'],
+    xpReward: 300,
+    lessons: [
+      {
+        title: 'Async / Await',
+        steps: [
+          {
+            type: 'theory',
+            title: 'Código Assíncrono',
+            content: `JavaScript é assíncrono por natureza! Promises representam operações que ainda vão acontecer. Async/await torna o código assíncrono mais legível — parece síncrono mas não bloqueia!\n\nDestructuring permite extrair valores de arrays e objetos de forma elegante.`,
+            code: `<span class="cm">// Async / Await</span>\n<span class="kw">const</span> <span class="fn">buscarDados</span> = <span class="kw">async</span> () <span class="op">=></span> {\n  <span class="kw">try</span> {\n    <span class="kw">const</span> <span class="var">res</span> = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">"https://api.example.com"</span>);\n    <span class="kw">const</span> <span class="var">data</span> = <span class="kw">await</span> <span class="var">res</span>.<span class="fn">json</span>();\n    <span class="kw">return</span> <span class="var">data</span>;\n  } <span class="kw">catch</span> (<span class="var">erro</span>) {\n    <span class="fn">console</span>.<span class="prop">log</span>(<span class="str">"Erro:"</span>, <span class="var">erro</span>);\n  }\n};\n\n<span class="cm">// Destructuring</span>\n<span class="kw">const</span> [<span class="var">a</span>, <span class="var">b</span>, ...<span class="var">resto</span>] = [<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">4</span>];\n<span class="kw">const</span> { <span class="var">nome</span>, <span class="var">idade</span> } = { <span class="prop">nome</span>:<span class="str">"Ana"</span>, <span class="prop">idade</span>:<span class="num">25</span> };`
+          },
+          {
+            type: 'quiz',
+            question: 'O que async/await faz com código assíncrono?',
+            options: [
+              'Torna-o mais lento',
+              'Torna-o síncrono de verdade',
+              'Faz parecer síncrono mantendo performance assíncrona',
+              'É apenas açúcar sintático inútil'
+            ],
+            correct: 2,
+            explanation: 'async/await não bloqueia a thread! É açúcar sintático sobre Promises que torna o código assíncrono legível como código síncrono.'
+          },
+          {
+            type: 'challenge',
+            title: '💻 Desafio: Destructuring',
+            desc: 'Use destructuring para extrair "nome" e "linguagem" do objeto abaixo e mostre ambos com console.log.',
+            starter: 'const dev = { nome: "Maria", linguagem: "JavaScript", nivel: "pro" };\n\n// Use destructuring aqui!\nconst { nome, linguagem } = dev;\nconsole.log(nome);\nconsole.log(linguagem);',
+            hint: 'const { nome, linguagem } = dev; extrai as propriedades!',
+            validate: (code, output) => output.includes('Maria') && output.includes('JavaScript'),
+            successMsg: '⚡ Destructuring master! Código elegante!'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 7,
+    icon: '🚀',
+    title: 'Mundo 8: Projeto Final',
+    level: 'Expert',
+    color: '#00f5c4',
+    desc: 'Combine tudo que aprendeu num projeto real de JavaScript!',
+    topics: ['DOM', 'eventos', 'fetch API', 'módulos', 'projeto real'],
+    xpReward: 500,
+    lessons: [
+      {
+        title: 'Projeto: Mini App',
+        steps: [
+          {
+            type: 'theory',
+            title: 'Manipulando o DOM',
+            content: `O DOM (Document Object Model) é a interface entre JavaScript e HTML. Com ele você pode criar, modificar e remover elementos da página dinamicamente!\n\nEventos como click, keypress e submit permitem reagir às ações do usuário.`,
+            code: `<span class="cm">// Selecionar elementos</span>\n<span class="kw">const</span> <span class="var">btn</span> = <span class="var">document</span>.<span class="fn">querySelector</span>(<span class="str">"#meuBotao"</span>);\n<span class="kw">const</span> <span class="var">titulo</span> = <span class="var">document</span>.<span class="fn">getElementById</span>(<span class="str">"titulo"</span>);\n\n<span class="cm">// Adicionar evento</span>\n<span class="var">btn</span>.<span class="fn">addEventListener</span>(<span class="str">"click"</span>, () <span class="op">=></span> {\n  <span class="var">titulo</span>.<span class="prop">textContent</span> = <span class="str">"Clicado!"</span>;\n  <span class="var">titulo</span>.<span class="prop">style</span>.<span class="prop">color</span> = <span class="str">"#00f5c4"</span>;\n});\n\n<span class="cm">// Criar elemento</span>\n<span class="kw">const</span> <span class="var">p</span> = <span class="var">document</span>.<span class="fn">createElement</span>(<span class="str">"p"</span>);\n<span class="var">p</span>.<span class="prop">textContent</span> = <span class="str">"Novo parágrafo!"</span>;\n<span class="var">document</span>.<span class="prop">body</span>.<span class="fn">appendChild</span>(<span class="var">p</span>);`
+          },
+          {
+            type: 'quiz',
+            question: 'Qual método JavaScript seleciona um elemento pelo seu ID?',
+            options: [
+              'document.getById()',
+              'document.querySelector()',
+              'document.getElementById()',
+              'document.selectId()'
+            ],
+            correct: 2,
+            explanation: 'document.getElementById("id") retorna o elemento com aquele ID. querySelector("#id") também funciona!'
+          },
+          {
+            type: 'challenge',
+            title: '🚀 Desafio Final: Lista de Tarefas',
+            desc: 'Crie um array "tarefas", adicione 3 itens com push(), depois use forEach para mostrar cada tarefa no console com um número de índice.',
+            starter: 'const tarefas = [];\ntarefas.push("Aprender JavaScript");\ntarefas.push("Criar um projeto");\ntarefas.push("Dominar o DOM");\n\ntarefas.forEach((tarefa, i) => {\n  console.log(`${i+1}. ${tarefa}`);\n});',
+            hint: 'forEach recebe (item, índice) como parâmetros!',
+            validate: (code, output) => output.includes('1.') && output.includes('2.') && output.includes('3.'),
+            successMsg: '🚀 VOCÊ COMPLETOU JS QUEST! Parabéns, JavaScript Developer!'
+          }
+        ]
+      }
+    ]
+  }
+];
+
+// ============================================================
+// GAME STATE
+// ============================================================
+const state = {
+  xp: 0,
+  level: 1,
+  completedWorlds: new Set(JSON.parse(localStorage.getItem('jsquest_completed') || '[]')),
+  currentWorld: null,
+  currentLesson: 0,
+  currentStep: 0,
+  stepAnswered: false,
+  totalSteps: 0
+};
+
+function saveProgress() {
+  localStorage.setItem('jsquest_completed', JSON.stringify([...state.completedWorlds]));
+  localStorage.setItem('jsquest_xp', state.xp);
+}
+
+function loadProgress() {
+  state.xp = parseInt(localStorage.getItem('jsquest_xp') || '0');
+  updateLevel();
+}
+
+function updateLevel() {
+  state.level = Math.floor(state.xp / 200) + 1;
+  document.getElementById('hud-xp').textContent = state.xp;
+  document.getElementById('hud-level').textContent = state.level;
+  const xpInLevel = state.xp % 200;
+  document.getElementById('xp-bar').style.width = (xpInLevel / 200 * 100) + '%';
+}
+
+// ============================================================
+// SCREEN MANAGEMENT
+// ============================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startGame() {
+  loadProgress();
+  renderWorlds();
+  showScreen('map-screen');
+}
+
+function showMap() {
+  renderWorlds();
+  showScreen('map-screen');
+}
+
+// ============================================================
+// RENDER WORLDS
+// ============================================================
+function renderWorlds() {
+  const grid = document.getElementById('worlds-grid');
+  grid.innerHTML = '';
+
+  worlds.forEach((world, idx) => {
+    const isLocked = idx > 0 && !state.completedWorlds.has(idx - 1);
+    const isCompleted = state.completedWorlds.has(idx);
+
+    const card = document.createElement('div');
+    card.className = `world-card${isLocked ? ' locked' : ''}${isCompleted ? ' completed' : ''}`;
+    card.style.setProperty('--card-accent', world.color);
+
+    const progress = isCompleted ? 100 : (isLocked ? 0 : 0);
+    const lessonsTotal = world.lessons.length;
+
+    card.innerHTML = `
+      ${isLocked ? '<div class="lock-icon">🔒</div>' : ''}
+      ${isCompleted ? '<div class="lock-icon">✅</div>' : ''}
+      <div class="world-header">
+        <div class="world-icon">${world.icon}</div>
+        <div class="world-info">
+          <h3>${world.title}</h3>
+          <span class="level-badge" style="background:${world.color}22;color:${world.color}">${world.level}</span>
+        </div>
+      </div>
+      <div class="world-desc">${world.desc}</div>
+      <div class="topics-list">
+        ${world.topics.map(t => `<span class="topic-tag">${t}</span>`).join('')}
+      </div>
+      <div class="world-progress" style="margin-top:1rem">
+        <div class="progress-bar">
+          <div class="progress-fill" style="width:${isCompleted ? 100 : 0}%"></div>
+        </div>
+        <span class="progress-text">${isCompleted ? '✓ Completo' : isLocked ? 'Bloqueado' : `${lessonsTotal} lições`}</span>
+      </div>
+      <div style="margin-top:0.5rem;font-size:0.7rem;color:${world.color};font-family:'Orbitron',sans-serif;">+${world.xpReward} XP</div>
+    `;
+
+    if (!isLocked) {
+      card.addEventListener('click', () => enterWorld(idx));
+    }
+
+    grid.appendChild(card);
+  });
+}
+
+// ============================================================
+// ENTER WORLD / LESSON
+// ============================================================
+function enterWorld(worldIdx) {
+  state.currentWorld = worldIdx;
+  state.currentLesson = 0;
+  state.currentStep = 0;
+  startLesson();
+}
+
+function startLesson() {
+  const world = worlds[state.currentWorld];
+  const lesson = world.lessons[state.currentLesson];
+  state.totalSteps = lesson.steps.length;
+
+  document.getElementById('lesson-world-name').textContent = world.title;
+  document.getElementById('lesson-title').textContent = lesson.title;
+
+  renderStepDots(lesson.steps.length);
+  renderStep();
+  showScreen('lesson-screen');
+}
+
+function renderStepDots(total) {
+  const cont = document.getElementById('lesson-steps');
+  cont.innerHTML = '';
+  for (let i = 0; i < total; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'step-dot' + (i === state.currentStep ? ' active' : (i < state.currentStep ? ' done' : ''));
+    dot.id = `dot-${i}`;
+    cont.appendChild(dot);
+  }
+}
+
+function updateStepDots() {
+  for (let i = 0; i < state.totalSteps; i++) {
+    const dot = document.getElementById(`dot-${i}`);
+    if (dot) {
+      dot.className = 'step-dot' + (i === state.currentStep ? ' active' : (i < state.currentStep ? ' done' : ''));
+    }
+  }
+}
+
+function renderStep() {
+  const world = worlds[state.currentWorld];
+  const lesson = world.lessons[state.currentLesson];
+  const step = lesson.steps[state.currentStep];
+  state.stepAnswered = false;
+
+  const content = document.getElementById('lesson-content');
+  const feedback = document.getElementById('feedback-area');
+  const nextBtn = document.getElementById('next-btn');
+  const hintBtn = document.getElementById('hint-btn');
+  feedback.innerHTML = '';
+  nextBtn.disabled = true;
+  hintBtn.style.display = 'none';
+
+  if (step.type === 'theory') {
+    hintBtn.style.display = 'none';
+    content.innerHTML = `
+      <div class="theory-card">
+        <h2>${step.title}</h2>
+        ${step.content.split('\n').map(l => `<p>${l}</p>`).join('')}
+        ${step.code ? `
+          <div class="code-label">Exemplo de Código</div>
+          <div class="code-block"><pre>${step.code}</pre></div>
+        ` : ''}
+      </div>
+    `;
+    nextBtn.disabled = false;
+
+  } else if (step.type === 'quiz') {
+    content.innerHTML = `
+      <div class="quiz-card">
+        <div class="quiz-q">${step.question.replace(/\n/g, '<br>')}</div>
+        <div class="quiz-options">
+          ${step.options.map((opt, i) => `
+            <button class="quiz-opt" onclick="answerQuiz(${i})" id="opt-${i}">${opt}</button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
+  } else if (step.type === 'challenge') {
+    hintBtn.style.display = 'inline-flex';
+    hintBtn.dataset.hint = step.hint;
+    content.innerHTML = `
+      <div class="challenge-card">
+        <div class="challenge-title">${step.title}</div>
+        <div class="challenge-desc">${step.desc}</div>
+        <div class="code-editor">
+          <div class="editor-topbar">
+            <div class="editor-dot red"></div>
+            <div class="editor-dot yellow"></div>
+            <div class="editor-dot green"></div>
+            <span style="font-size:0.65rem;color:#7070a0;margin-left:0.5rem">script.js</span>
+          </div>
+          <textarea class="code-input" id="code-input" spellcheck="false">${step.starter || ''}</textarea>
+        </div>
+        <div class="run-output" id="run-output">// Saída aparecerá aqui...</div>
+        <button class="btn-run" onclick="runCode()">▶ Executar</button>
+      </div>
+    `;
+  }
+
+  updateStepDots();
+}
+
+// ============================================================
+// QUIZ
+// ============================================================
+function answerQuiz(chosenIdx) {
+  if (state.stepAnswered) return;
+  state.stepAnswered = true;
+
+  const world = worlds[state.currentWorld];
+  const lesson = world.lessons[state.currentLesson];
+  const step = lesson.steps[state.currentStep];
+
+  const opts = document.querySelectorAll('.quiz-opt');
+  opts.forEach(o => o.disabled = true);
+
+  const feedback = document.getElementById('feedback-area');
+  const nextBtn = document.getElementById('next-btn');
+
+  if (chosenIdx === step.correct) {
+    opts[chosenIdx].classList.add('correct');
+    feedback.innerHTML = `<div class="feedback-box correct-fb">✅ Correto! ${step.explanation}</div>`;
+    spawnParticles('✨', 8);
+  } else {
+    opts[chosenIdx].classList.add('wrong');
+    opts[step.correct].classList.add('correct');
+    feedback.innerHTML = `<div class="feedback-box wrong-fb">❌ Quase! A resposta certa é: <b>${step.options[step.correct]}</b>. ${step.explanation}</div>`;
+  }
+
+  nextBtn.disabled = false;
+}
+
+// ============================================================
+// CODE RUNNER
+// ============================================================
+function runCode() {
+  const world = worlds[state.currentWorld];
+  const lesson = world.lessons[state.currentLesson];
+  const step = lesson.steps[state.currentStep];
+  const code = document.getElementById('code-input').value;
+  const output = document.getElementById('run-output');
+  const feedback = document.getElementById('feedback-area');
+  const nextBtn = document.getElementById('next-btn');
+
+  let logs = [];
+  const origLog = console.log;
+  console.log = (...args) => { logs.push(args.map(a => String(a)).join(' ')); };
+
+  try {
+    eval(code);
+    console.log = origLog;
+    const result = logs.join('\n');
+    output.textContent = result || '// Nenhuma saída';
+    output.className = 'run-output';
+
+    if (step.validate && step.validate(code, result)) {
+      output.className = 'run-output success';
+      feedback.innerHTML = `<div class="feedback-box correct-fb">🎉 ${step.successMsg || 'Desafio concluído!'}</div>`;
+      spawnParticles('🎉', 10);
+      nextBtn.disabled = false;
+      state.stepAnswered = true;
+    } else if (result.trim().length === 0) {
+      feedback.innerHTML = `<div class="feedback-box wrong-fb">⚠️ Sem saída. Verifique se está usando console.log() e se o código está correto.</div>`;
+    } else {
+      feedback.innerHTML = `<div class="feedback-box info-fb">💡 Código executou! Verifique se o resultado está correto conforme o desafio pede.</div>`;
+    }
+  } catch (err) {
+    console.log = origLog;
+    output.textContent = '❌ Erro: ' + err.message;
+    output.className = 'run-output error';
+    feedback.innerHTML = `<div class="feedback-box wrong-fb">❌ Erro: ${err.message}</div>`;
+  }
+}
+
+// ============================================================
+// HINT
+// ============================================================
+function showHint() {
+  const world = worlds[state.currentWorld];
+  const lesson = world.lessons[state.currentLesson];
+  const step = lesson.steps[state.currentStep];
+  if (!step.hint) return;
+  const feedback = document.getElementById('feedback-area');
+  feedback.innerHTML = `<div class="feedback-box info-fb">💡 <b>Dica:</b> ${step.hint}</div>`;
+}
+
+// ============================================================
+// NEXT STEP
+// ============================================================
+function nextStep() {
+  const world = worlds[state.currentWorld];
+  const lesson = world.lessons[state.currentLesson];
+  state.currentStep++;
+
+  if (state.currentStep < lesson.steps.length) {
+    renderStep();
+  } else {
+    // Lesson complete
+    state.currentLesson++;
+    if (state.currentLesson < world.lessons.length) {
+      state.currentStep = 0;
+      startLesson();
+    } else {
+      // World complete!
+      completeWorld();
+    }
+  }
+}
+
+// ============================================================
+// WORLD COMPLETE
+// ============================================================
+function completeWorld() {
+  const world = worlds[state.currentWorld];
+  const xpGained = world.xpReward;
+
+  state.completedWorlds.add(state.currentWorld);
+  state.xp += xpGained;
+  updateLevel();
+  saveProgress();
+
+  document.getElementById('complete-title').textContent = 'MUNDO CONCLUÍDO!';
+  document.getElementById('complete-subtitle').textContent =
+    `Você completou "${world.title}"! Incrível trabalho, continue assim para dominar o JavaScript!`;
+  document.getElementById('xp-gained').textContent = `+${xpGained} XP`;
+  document.getElementById('stars-row').textContent = '⭐⭐⭐';
+  document.getElementById('complete-icon').textContent = world.icon;
+
+  showScreen('complete-screen');
+  spawnParticles('🎊', 20);
+  spawnParticles('⭐', 10);
+}
+
+// ============================================================
+// PARTICLES
+// ============================================================
+function spawnParticles(emoji, count) {
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.textContent = emoji;
+      const x = Math.random() * window.innerWidth;
+      const y = Math.random() * window.innerHeight;
+      const dx = (Math.random() - 0.5) * 200 + 'px';
+      const dy = -(Math.random() * 200 + 100) + 'px';
+      p.style.cssText = `left:${x}px;top:${y}px;--dx:${dx};--dy:${dy}`;
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 1500);
+    }, i * 80);
+  }
+}
+
+// ============================================================
+// NOTIFICATION
+// ============================================================
+function notify(msg) {
+  const n = document.createElement('div');
+  n.className = 'notification';
+  n.textContent = msg;
+  document.body.appendChild(n);
+  setTimeout(() => n.remove(), 3200);
+}
+
+// Load saved progress indicator
+window.addEventListener('load', () => {
+  loadProgress();
+});
+</script>
+</body>
+</html>
