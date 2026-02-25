@@ -229,43 +229,85 @@
   .editor-dot.yellow { background:#ffbd2e; }
   .editor-dot.green  { background:#27c93f; }
 
-  /* Highlight layer (pre/code behind textarea) */
+  /* ---- HIGHLIGHTED EDITOR LAYOUT ----
+     Stack order (bottom → top):
+       1. .code-highlight-bg  (pre with colored spans, visible)
+       2. .line-numbers       (left gutter)
+       3. textarea            (transparent text, only caret visible)
+  */
   .editor-highlight-wrap {
-    position:relative; min-height:160px;
-    font-family:'Space Mono',monospace; font-size:0.82rem; line-height:1.8;
+    position: relative;
+    min-height: 160px;
+    /* shared font settings so pixel sizes match exactly */
+    font-family: 'Space Mono', monospace;
+    font-size: 0.82rem;
+    line-height: 1.8;
   }
-  /* The backdrop pre that shows colors */
+
+  /* Colored highlight layer — matches textarea exactly */
   .code-highlight-bg {
-    position:absolute; top:0; left:0; right:0; bottom:0;
-    margin:0; padding:1.2rem; pointer-events:none;
-    white-space:pre-wrap; word-break:break-all;
-    color:transparent; /* text is invisible — only spans with color show */
-    z-index:1;
-    overflow:hidden;
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    margin: 0;
+    padding: 1.2rem 1.2rem 1.2rem 3.6rem;
+    pointer-events: none;
+    white-space: pre-wrap;
+    word-break: break-word;
+    word-spacing: normal;
+    overflow: hidden;
+    z-index: 1;
+    color: #e8e8ff;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    letter-spacing: normal;
   }
-  /* The actual textarea on top — transparent text so highlight shows through */
+
+  /* Textarea on top — text color = bg color so it's invisible; caret still visible */
   textarea.code-input {
-    position:relative; z-index:2;
-    width:100%; background:transparent; border:none; outline:none;
-    color:#e8e8ff; caret-color:#00f5c4;
-    font-family:'Space Mono',monospace; font-size:0.82rem; line-height:1.8;
-    padding:1.2rem; resize:vertical; min-height:160px;
-    /* make text slightly transparent so highlight peeking is consistent */
-    white-space:pre-wrap; word-break:break-all;
-    tab-size:2;
+    position: relative;
+    z-index: 2;
+    display: block;
+    width: 100%;
+    min-height: 160px;
+    padding: 1.2rem 1.2rem 1.2rem 3.6rem;
+    background: transparent;
+    border: none;
+    outline: none;
+    resize: vertical;
+    /* Make text match editor bg = visually invisible */
+    color: #0d0d1a;
+    -webkit-text-fill-color: #0d0d1a;
+    caret-color: #00f5c4;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    white-space: pre-wrap;
+    word-break: break-word;
+    tab-size: 2;
   }
-  /* Line numbers strip */
+  textarea.code-input::selection {
+    background: rgba(0,245,196,0.3);
+    -webkit-text-fill-color: #0d0d1a;
+  }
+
+  /* Line-number gutter */
   .line-numbers {
-    position:absolute; left:0; top:0; bottom:0;
-    width:2.8rem; background:rgba(0,0,0,0.3);
-    font-family:'Space Mono',monospace; font-size:0.75rem; line-height:1.8;
-    color:#3d3d6b; padding:1.2rem 0.4rem 1.2rem 0;
-    text-align:right; pointer-events:none; z-index:3; user-select:none;
-    overflow:hidden;
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: 3rem;
+    padding: 1.2rem 0.5rem 1.2rem 0;
+    background: rgba(0,0,0,0.25);
+    font-family: inherit;
+    font-size: 0.75rem;
+    line-height: 1.8;
+    color: #3d3d6b;
+    text-align: right;
+    pointer-events: none;
+    user-select: none;
+    z-index: 3;
+    overflow: hidden;
   }
-  /* push textarea content right to make room for line numbers */
-  .has-line-numbers textarea.code-input,
-  .has-line-numbers .code-highlight-bg { padding-left:3.2rem; }
 
   .run-output {
     background:#060610; border:1px solid var(--border); border-radius:10px;
@@ -535,12 +577,17 @@ function setupEditor(textareaId, highlightId, lineNumId) {
   const lns  = document.getElementById(lineNumId);
   if (!ta || !bg) return;
 
+  const wrap = ta.parentElement; // editor-highlight-wrap
+
   function syncHighlight() {
     const val = ta.value;
-    bg.innerHTML = highlight(val);
+    bg.innerHTML = highlight(val) + '\n';
+    // Sync wrap height so bg layer fills the textarea
+    wrap.style.minHeight = ta.offsetHeight + 'px';
     if (lns) {
       const lines = val.split('\n').length;
       lns.innerHTML = Array.from({length:lines},(_,i)=>i+1).join('<br>');
+      lns.style.minHeight = ta.offsetHeight + 'px';
     }
   }
 
@@ -640,6 +687,12 @@ function setupEditor(textareaId, highlightId, lineNumId) {
   });
 
   syncHighlight();
+
+  // Keep highlight in sync when user drags resize handle
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(syncHighlight).observe(ta);
+  }
+
   return { sync: syncHighlight };
 }
 
@@ -1184,7 +1237,7 @@ function renderStep(){
       <div class="challenge-card">
         <div class="challenge-title">${step.title}</div>
         <div class="challenge-desc">${step.desc}</div>
-        <div class="editor-wrap has-line-numbers" id="${editorId}">
+        <div class="editor-wrap" id="${editorId}">
           <div class="editor-topbar">
             <div class="editor-dot red"></div>
             <div class="editor-dot yellow"></div>
